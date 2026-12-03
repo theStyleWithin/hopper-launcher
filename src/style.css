@@ -305,3 +305,7 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .ratenote .count { font-variant-numeric: tabular-nums; font-weight: 700; }
 .ratenote .what { display: grid; gap: 0; }
 .ratenote .what small { color: var(--dim); font-size: 13px; line-height: 20px; }
+
+h1 { display: flex; align-items: center; gap: 12px; }
+h1 .mark { height: 48px; width: auto; flex: none; }
+[data-theme="paper"] h1 .mark { content: url("logo-mark-light.svg"); }
