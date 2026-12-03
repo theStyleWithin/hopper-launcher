@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/logo.png" alt="Hopper Launcher: a bunny ear and a red H, with the name hopperlauncher underneath" width="420"></p>
+
 # Hopper Launcher
 
 The GameHopper launchpad: a small, lightweight launcher that gathers the GameHopper apps in

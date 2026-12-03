@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<rect width="640" height="400" rx="28" fill="#f4f5fb"/>
+<g transform="translate(62 14) rotate(16 100 316) scale(0.82)" stroke-linejoin="round"><path d="M100 312 C76 294 50 222 50 150 C50 70 72 4 106 4 C142 4 152 70 152 150 C152 224 124 294 100 312 Z" fill="#2b2f4a" stroke="#2b2f4a" stroke-width="10"/><path d="M101 280 C86 250 72 204 72 152 C72 96 88 38 106 38 C126 38 132 96 132 152 C132 204 116 250 101 280 Z" fill="#ff9ec7" stroke="#ff9ec7" stroke-width="8"/></g>
+<rect x="285" y="52" width="42" height="196" rx="21.0" fill="#e11d2e"/><rect x="423" y="52" width="42" height="196" rx="21.0" fill="#e11d2e"/><rect x="285" y="129.0" width="180" height="42" rx="21.0" fill="#e11d2e"/>
+<text x="320" y="352" text-anchor="middle" font-family="Inter,Segoe UI,system-ui,sans-serif" font-size="62" letter-spacing="3"><tspan fill="#e11d2e" font-weight="300">hopper</tspan><tspan fill="#e11d2e" font-weight="800">launcher</tspan></text></svg>
