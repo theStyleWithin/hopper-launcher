@@ -14,6 +14,7 @@ What exists:
 - A manual `Android test build` workflow (debug APK) and an `android` job in the Release workflow (signed
   release APK, 64-bit ARM phones and tablets, Android 7 and newer).
 - A copy of the Android release APK's SHA-256 in `SHA256SUMS-android`.
+- The launcher icon is the new logo: `src-tauri/icons/android/` holds an adaptive icon (dark background, the ear and H sized to stay inside every phone's icon shape) plus square and round versions. It has not been seen on a real phone yet.
 
 ## Why it is a separate project
 The Linux and Windows launcher run as desktop programs. Android works differently
