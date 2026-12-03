@@ -246,8 +246,12 @@ fn save_walls(w: &Walls) {
 
 /// Every repository on the walls: the apps in the list, then the launcher itself.
 fn wall_repos(apps: &[AppEntry]) -> Vec<(String, String, String)> {
+    wall_repos_with(apps, &self_repo())
+}
+
+fn wall_repos_with(apps: &[AppEntry], launcher_repo: &str) -> Vec<(String, String, String)> {
     let mut v: Vec<(String, String, String)> = apps.iter().map(|a| (a.id.clone(), a.name.clone(), a.repo.clone())).collect();
-    v.push(("hopper-launcher".into(), "Hopper Launcher".into(), self_repo()));
+    v.push(("hopper-launcher".into(), "Hopper Launcher".into(), launcher_repo.to_string()));
     v
 }
 
@@ -286,6 +290,10 @@ pub fn refresh_walls_blocking(apps: &[AppEntry], now: u64) -> Walls {
 
 /// A link may only open a page of one of the developer's own repositories.
 pub fn link_allowed(url: &str, apps: &[AppEntry]) -> bool {
+    link_allowed_with(url, apps, &self_repo())
+}
+
+fn link_allowed_with(url: &str, apps: &[AppEntry], launcher_repo: &str) -> bool {
     if url.chars().any(|c| c.is_control() || c.is_whitespace() || c == '\\') {
         return false;
     }
@@ -293,7 +301,7 @@ pub fn link_allowed(url: &str, apps: &[AppEntry]) -> bool {
     let mut parts = path.split('/');
     let (Some(owner), Some(name)) = (parts.next(), parts.next()) else { return false };
     let full = format!("{owner}/{name}").to_lowercase();
-    wall_repos(apps).iter().any(|(_, _, r)| r.to_lowercase() == full)
+    wall_repos_with(apps, launcher_repo).iter().any(|(_, _, r)| r.to_lowercase() == full)
 }
 
 #[tauri::command]
@@ -375,13 +383,13 @@ mod tests {
     #[test]
     fn only_the_developers_own_repositories_can_be_opened() {
         let apps = vec![AppEntry { id: "hopcast".into(), name: "HopCast".into(), tagline: String::new(), repo: "theStyleWithin/hopcast".into(), accent: None, untested_on: vec![], archive: None }];
-        assert!(link_allowed("https://github.com/theStyleWithin/hopcast/issues/3", &apps));
-        assert!(link_allowed("https://github.com/thestylewithin/HOPCAST/discussions/1", &apps));
-        assert!(link_allowed("https://github.com/theStyleWithin/hopper-launcher/issues/1", &apps));
-        assert!(!link_allowed("https://github.com/someoneelse/repo/issues/1", &apps));
-        assert!(!link_allowed("https://evil.example/theStyleWithin/hopcast", &apps));
-        assert!(!link_allowed("http://github.com/theStyleWithin/hopcast", &apps));
-        assert!(!link_allowed("https://github.com/theStyleWithin/hopcast/issues/1 && calc", &apps));
-        assert!(!link_allowed("file:///etc/passwd", &apps));
+        assert!(link_allowed_with("https://github.com/theStyleWithin/hopcast/issues/3", &apps, "theStyleWithin/hopper-launcher"));
+        assert!(link_allowed_with("https://github.com/thestylewithin/HOPCAST/discussions/1", &apps, "theStyleWithin/hopper-launcher"));
+        assert!(link_allowed_with("https://github.com/theStyleWithin/hopper-launcher/issues/1", &apps, "theStyleWithin/hopper-launcher"));
+        assert!(!link_allowed_with("https://github.com/someoneelse/repo/issues/1", &apps, "theStyleWithin/hopper-launcher"));
+        assert!(!link_allowed_with("https://evil.example/theStyleWithin/hopcast", &apps, "theStyleWithin/hopper-launcher"));
+        assert!(!link_allowed_with("http://github.com/theStyleWithin/hopcast", &apps, "theStyleWithin/hopper-launcher"));
+        assert!(!link_allowed_with("https://github.com/theStyleWithin/hopcast/issues/1 && calc", &apps, "theStyleWithin/hopper-launcher"));
+        assert!(!link_allowed_with("file:///etc/passwd", &apps, "theStyleWithin/hopper-launcher"));
     }
 }
