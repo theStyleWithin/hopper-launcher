@@ -91,6 +91,7 @@ Please also scan the file with [VirusTotal](https://www.virustotal.com) first (s
 | Anti-Social | Social media where nobody sees your posts |
 | HopCast | Bloat-free, easy livestreaming |
 | HopTunes | A sleek, minimalist media player |
+| HopTunes (Party Watch beta) | An experiment beside the main HopTunes: share part of your library with guests and watch together in step. A separate tile that installs the `v180beta` pre-release; it is not part of the main program |
 | sudo make art | Offline, local-only design tool |
 | sudo make music | Offline AI music generation |
 | Desktop College Dorms | Offline AI character creator and chat rooms (early release, v0.1.0) |
@@ -174,6 +175,11 @@ page says which systems it supports, and the launcher only shows the builds that
   ![The profile chip with its private note box underneath.](docs/images/profile-note.png)
 
   ![Profiles: a list with a picture or initial for each, plus a box to add another.](docs/images/profiles.png)
+- **A tile that follows one release.** An app entry can name a single release (a tag) instead of "the latest".
+  That is how "HopTunes (Party Watch beta)" sits beside the normal HopTunes tile: it installs the beta
+  pre-release in its own folder, so both can be installed together, and it counts only the beta's downloads.
+- **Quick link for builders.** The free space at the top of the window links to the HopTunes AI dev toolkit,
+  a guide for making your own HopTunes apps. Nothing is downloaded; it just opens the page in your browser.
 - **Rollback.** Every installed app has a small ⟲ button on its tile. It lists every version that app has
   published for your system, and you can install any of them, so you can go back if an update misbehaves.
   Your settings and data are not touched, checksums are still checked, and the launcher stops asking you to
