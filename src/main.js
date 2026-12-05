@@ -138,7 +138,7 @@ function tile(app) {
     const hist = button("⟲", "x", () => openRollback(app), working);
     hist.title = "Versions and rollback: go back to an older version";
     hist.setAttribute("aria-label", `Versions and rollback for ${app.name}`);
-    top.append(hist, x);
+    if (app.release_tag) top.append(x); else top.append(hist, x);
   }
 
   const sel = el("select");
@@ -864,6 +864,8 @@ async function loadWalls(read) {
   wallsRead = true;
   renderWalls();
 }
+
+$("toolkit").onclick = () => invoke("open_toolkit").catch((e) => say(String(e), true));
 
 // ---------- reordering ----------
 

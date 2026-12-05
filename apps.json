@@ -68,6 +68,18 @@
         "android"
       ],
       "archive": "desktop-college-dorms"
+    },
+    {
+      "id": "hop-tunes-party-watch-beta",
+      "name": "HopTunes (Party Watch beta)",
+      "tagline": "Experimental: watch together in step. Not part of the main HopTunes",
+      "repo": "theStyleWithin/Hop-tunes",
+      "accent": "#b57bff",
+      "untested_on": [
+        "windows",
+        "android"
+      ],
+      "release_tag": "v180beta"
     }
   ]
 }

@@ -29,6 +29,10 @@ struct AppEntry {
     /// The Internet Archive item that holds this app's files, kept as a backup.
     #[serde(default)]
     archive: Option<String>,
+    /// Follow one specific release (by its tag) instead of the repository's latest. For an experiment that
+    /// lives beside the main app, such as a beta published as a pre-release.
+    #[serde(default)]
+    release_tag: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -329,8 +333,29 @@ fn latest_release(repo: &str) -> Result<Release, String> {
 }
 
 fn latest_release_typed(repo: &str) -> Result<Release, SourceError> {
-    let url = format!("{}/repos/{repo}/releases/latest", api_base());
-    let cached = cached_release(repo);
+    release_typed(repo, None)
+}
+
+/// The release an app follows: the latest one, or the one tag its entry names.
+fn app_release_typed(app: &AppEntry) -> Result<Release, SourceError> {
+    release_typed(&app.repo, app.release_tag.as_deref())
+}
+
+fn release_typed(repo: &str, tag: Option<&str>) -> Result<Release, SourceError> {
+    if let Some(t) = tag {
+        if !valid_tag(t) {
+            return Err(SourceError::Other("That is not a valid version name.".into()));
+        }
+    }
+    let key = match tag {
+        Some(t) => format!("{repo}@{t}"),
+        None => repo.to_string(),
+    };
+    let url = match tag {
+        Some(t) => format!("{}/repos/{repo}/releases/tags/{t}", api_base()),
+        None => format!("{}/repos/{repo}/releases/latest", api_base()),
+    };
+    let cached = cached_release(&key);
     if rate_limited_until().is_some() {
         // GitHub said wait: use what was already known, and ask nothing until the limit lifts.
         return cached.map(|(_, r)| r).ok_or(SourceError::RateLimited);
@@ -361,7 +386,7 @@ fn latest_release_typed(repo: &str) -> Result<Release, SourceError> {
     let etag = resp.header("etag").map(str::to_string);
     let release: Release = resp.into_json().map_err(|e| SourceError::Other(e.to_string()))?;
     if let (Some(etag), Ok(mut cache)) = (etag, RELEASE_CACHE.lock()) {
-        cache.get_or_insert_with(HashMap::new).insert(repo.to_string(), (etag, release.clone()));
+        cache.get_or_insert_with(HashMap::new).insert(key.clone(), (etag, release.clone()));
     }
     Ok(release)
 }
@@ -728,6 +753,29 @@ fn fetch_download_total(repo: &str) -> Result<u64, SourceError> {
     Ok(total)
 }
 
+/// An app that follows one release (a beta beside the main app) counts only that release's downloads, so it
+/// never repeats the main app's total.
+fn fetch_app_download_total(app: &AppEntry) -> Result<u64, SourceError> {
+    let Some(tag) = app.release_tag.as_deref() else { return fetch_download_total(&app.repo) };
+    if !valid_tag(tag) {
+        return Err(SourceError::Other("That is not a valid version name.".into()));
+    }
+    if rate_limited_until().is_some() {
+        return Err(SourceError::RateLimited);
+    }
+    let url = format!("{}/repos/{}/releases/tags/{tag}", api_base(), app.repo);
+    let resp = match http().get(&url).set("User-Agent", "hopper-launcher").set("Accept", "application/vnd.github+json").call() {
+        Ok(r) => r,
+        Err(ureq::Error::Status(429, r)) => return Err(note_rate_limit(&r)),
+        Err(ureq::Error::Status(403, r)) => return Err(forbidden(&r)),
+        Err(ureq::Error::Status(404 | 451, _)) => return Err(SourceError::Gone),
+        Err(ureq::Error::Status(code, _)) => return Err(SourceError::Unreachable(format!("GitHub error (HTTP {code})"))),
+        Err(other) => return Err(SourceError::Unreachable(other.to_string())),
+    };
+    let release: CountedRelease = resp.into_json().map_err(|e| SourceError::Other(e.to_string()))?;
+    Ok(sum_downloads(&[release]))
+}
+
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 struct SavedCount {
     downloads: u64,
@@ -843,7 +891,7 @@ fn internet_works() -> bool {
 /// Reads every app's latest release, then works out what each result means.
 fn check_all(apps: &[AppEntry], dev: &device::Device, now: u64) -> Vec<ReleaseInfo> {
     let results: Vec<(String, Result<Release, SourceError>)> = std::thread::scope(|s| {
-        let handles: Vec<_> = apps.iter().map(|app| s.spawn(move || (app.id.clone(), latest_release_typed(&app.repo)))).collect();
+        let handles: Vec<_> = apps.iter().map(|app| s.spawn(move || (app.id.clone(), app_release_typed(app)))).collect();
         handles.into_iter().filter_map(|h| h.join().ok()).collect()
     });
     let internet = if results.iter().any(|(_, r)| outcome_of(r) == Outcome::Unreachable) { internet_works() } else { true };
@@ -877,7 +925,7 @@ fn attach_download_totals(apps: &[AppEntry], mut infos: Vec<ReleaseInfo>, now: u
         .filter_map(|(n, i)| apps.iter().find(|a| a.id == i.id).map(|a| (n, a)))
         .collect();
     let fresh: Vec<(usize, Result<u64, SourceError>)> = std::thread::scope(|s| {
-        let handles: Vec<_> = live.iter().map(|&(n, app)| s.spawn(move || (n, fetch_download_total(&app.repo)))).collect();
+        let handles: Vec<_> = live.iter().map(|&(n, app)| s.spawn(move || (n, fetch_app_download_total(app)))).collect();
         handles.into_iter().filter_map(|h| h.join().ok()).collect()
     });
     let mut saved = load_counts();
@@ -1122,7 +1170,7 @@ fn install_blocking(app: &AppEntry, file: &str, tag: Option<&str>) -> Result<Ins
     let dev = device::detect();
     let release = match tag {
         Some(t) => release_by_tag(&app.repo, t)?,
-        None => latest_release(&app.repo)?,
+        None => app_release_typed(app).map_err(|e| e.message())?,
     };
     // Going back to an older version: stop the launcher nagging to "update" straight away. It asks again
     // when something newer than the latest release appears.
@@ -1841,6 +1889,7 @@ fn archive_overview() -> Result<Vec<ArchiveItem>, String> {
         return Err("The Internet Archive backup is switched off.".into());
     }
     let mut apps = load_manifest()?;
+    apps.retain(|a| a.release_tag.is_none()); // a beta beside the main app has no archive of its own
     apps.sort_by_key(|a| a.name.to_lowercase());
     Ok(std::thread::scope(|s| {
         let handles: Vec<_> = apps
@@ -2141,6 +2190,13 @@ fn adopt_entry(app: &AppEntry, path: &Path) -> Result<(), String> {
 #[tauri::command]
 fn get_device() -> device::Device {
     device::detect()
+}
+
+impl AppInfo {
+    #[cfg(test)]
+    fn clone_view(&self) -> (bool, Option<String>) {
+        (self.installed, self.version.clone())
+    }
 }
 
 fn list_apps_from(entries: Vec<AppEntry>) -> Vec<AppInfo> {
@@ -2459,7 +2515,7 @@ struct FreshCount {
 /// saved number, so the refresh never blanks anything.
 fn refresh_downloads_blocking(apps: &[AppEntry], now: u64) -> Vec<FreshCount> {
     let fresh: Vec<(String, Result<u64, SourceError>)> = std::thread::scope(|s| {
-        let handles: Vec<_> = apps.iter().map(|a| s.spawn(move || (a.id.clone(), fetch_download_total(&a.repo)))).collect();
+        let handles: Vec<_> = apps.iter().map(|a| s.spawn(move || (a.id.clone(), fetch_app_download_total(a)))).collect();
         handles.into_iter().filter_map(|h| h.join().ok()).collect()
     });
     let mut saved = load_counts();
@@ -2820,10 +2876,21 @@ fn open_issues(id: String) -> Result<(), String> {
     open_with_system(&format!("https://github.com/{}/issues", app.repo))
 }
 
+/// The HopTunes development toolkit: a guide for making your own HopTunes apps. Nothing is downloaded from it.
+const TOOLKIT_URL: &str = "https://github.com/theStyleWithin/Hoptunes-apps-AI-dev-toolkit";
+
+#[tauri::command]
+fn open_toolkit() -> Result<(), String> {
+    open_with_system(TOOLKIT_URL)
+}
+
 #[tauri::command]
 fn open_repo(id: String) -> Result<(), String> {
     let app = find_app(&id)?;
-    open_with_system(&format!("https://github.com/{}/releases", app.repo))
+    match app.release_tag.as_deref().filter(|t| valid_tag(t)) {
+        Some(t) => open_with_system(&format!("https://github.com/{}/releases/tag/{t}", app.repo)),
+        None => open_with_system(&format!("https://github.com/{}/releases", app.repo)),
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -2847,6 +2914,7 @@ pub fn run() {
             scan_existing,
             adopt_app,
             open_issues,
+            open_toolkit,
             get_device,
             list_apps,
             check_releases,
@@ -2914,7 +2982,7 @@ mod tests {
     static ENV: Mutex<()> = Mutex::new(());
 
     fn entry(id: &str, name: &str) -> AppEntry {
-        AppEntry { id: id.into(), name: name.into(), tagline: String::new(), repo: "me/x".into(), accent: None, untested_on: vec![], archive: None }
+        AppEntry { id: id.into(), name: name.into(), tagline: String::new(), repo: "me/x".into(), accent: None, untested_on: vec![], archive: None, release_tag: None }
     }
 
     fn script(path: &Path, body: &str, mode: u32) {
@@ -3108,6 +3176,55 @@ mod tests {
         assert!(!valid_item("") && !valid_item("a/b") && !valid_item("a b") && !valid_item("a?x=1") && !valid_item("../x"));
         assert_eq!(percent_encode("My App 1.0 (x).appimage"), "My%20App%201.0%20%28x%29.appimage");
         assert_eq!(percent_encode("v1/a-b_c.d~e"), "v1/a-b_c.d~e");
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn an_app_that_follows_one_release_uses_only_that_release_and_never_repeats_the_main_apps_numbers() {
+        let _g = ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let root = std::env::temp_dir().join(format!("hopper-betatag-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        std::env::set_var("HOPPER_DATA_DIR", &root);
+        let (port, routes) = serve();
+        std::env::set_var("HOPPER_API_BASE", format!("http://127.0.0.1:{port}"));
+        let asset = |f: &str, n: u64| serde_json::json!({"name": f, "size": 4, "download_count": n, "browser_download_url": format!("http://127.0.0.1:{port}/dl/{f}")});
+        let body: &[u8] = b"#!/bin/sh\nexit 0\n";
+        {
+            let mut r = routes.lock().unwrap();
+            // the main app: latest is v1.7, with 500 downloads
+            r.insert("/repos/me/tunes/releases/latest".into(), serde_json::to_vec(&serde_json::json!({"tag_name": "v1.7.0", "assets": [asset("Tunes-1.7.0-x86_64.AppImage", 500)]})).unwrap());
+            // the beta: a pre-release that is NOT "latest", 2 downloads
+            r.insert("/repos/me/tunes/releases/tags/v180beta".into(), serde_json::to_vec(&serde_json::json!({"tag_name": "v180beta", "prerelease": true, "assets": [asset("Tunes-180beta-x86_64.AppImage", 2), asset("SHA256SUMS", 9)]})).unwrap());
+            r.insert("/dl/Tunes-180beta-x86_64.AppImage".into(), body.to_vec());
+            r.insert("/dl/SHA256SUMS".into(), format!("{}  Tunes-180beta-x86_64.AppImage\n", sha(body)).into_bytes());
+        }
+        let main = AppEntry { repo: "me/tunes".into(), ..entry("tunes", "Tunes") };
+        let beta = AppEntry { repo: "me/tunes".into(), release_tag: Some("v180beta".into()), ..entry("tunes-beta", "Tunes (beta)") };
+
+        // Each follows its own release.
+        assert_eq!(app_release_typed(&main).unwrap().tag_name, "v1.7.0");
+        assert_eq!(app_release_typed(&beta).unwrap().tag_name, "v180beta");
+        // A beta's download total is its own release only (not the main app's 500).
+        assert_eq!(fetch_app_download_total(&beta).unwrap(), 2);
+        // A bad tag in an entry is refused rather than used in an address.
+        let bad = AppEntry { release_tag: Some("../x".into()), ..beta.clone() };
+        assert!(app_release_typed(&bad).is_err() && fetch_app_download_total(&bad).is_err());
+
+        // It installs beside the main app, from that release, with its own folder.
+        let r = install_blocking(&beta, "Tunes-180beta-x86_64.AppImage", None).unwrap();
+        assert_eq!((r.tag.as_str(), r.verified), ("v180beta", true));
+        let info = list_apps_from(vec![main.clone(), beta.clone()]);
+        let by = |id: &str| info.iter().find(|a| a.entry.id == id).unwrap().clone_view();
+        assert_eq!(by("tunes-beta"), (true, Some("v180beta".to_string())));
+        assert_eq!(by("tunes"), (false, None), "installing the beta must not mark the main app installed");
+        assert!(root.join("apps/tunes-beta/Tunes-180beta-x86_64.AppImage").is_file());
+
+        // The issues wall lists the repository once, not once per entry.
+        let repos = walls::wall_repos_for_test(&[main, beta]);
+        assert_eq!(repos.iter().filter(|(_, _, r)| r == "me/tunes").count(), 1);
+
+        std::env::remove_var("HOPPER_API_BASE");
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -4237,6 +4354,7 @@ mod tests {
             accent: None,
             untested_on: vec![],
             archive: None,
+            release_tag: None,
         };
         let status = || {
             let l = list_apps_from(vec![app.clone()]);

@@ -249,8 +249,19 @@ fn wall_repos(apps: &[AppEntry]) -> Vec<(String, String, String)> {
     wall_repos_with(apps, &self_repo())
 }
 
+#[cfg(test)]
+pub fn wall_repos_for_test(apps: &[AppEntry]) -> Vec<(String, String, String)> {
+    wall_repos_with(apps, "theStyleWithin/hopper-launcher")
+}
+
 fn wall_repos_with(apps: &[AppEntry], launcher_repo: &str) -> Vec<(String, String, String)> {
-    let mut v: Vec<(String, String, String)> = apps.iter().map(|a| (a.id.clone(), a.name.clone(), a.repo.clone())).collect();
+    // One wall entry per repository: a beta that shares an app's repository doesn't repeat its issues.
+    let mut v: Vec<(String, String, String)> = Vec::new();
+    for a in apps.iter().filter(|a| a.release_tag.is_none()) {
+        if !v.iter().any(|(_, _, r)| r.eq_ignore_ascii_case(&a.repo)) {
+            v.push((a.id.clone(), a.name.clone(), a.repo.clone()));
+        }
+    }
     v.push(("hopper-launcher".into(), "Hopper Launcher".into(), launcher_repo.to_string()));
     v
 }
@@ -382,7 +393,7 @@ mod tests {
 
     #[test]
     fn only_the_developers_own_repositories_can_be_opened() {
-        let apps = vec![AppEntry { id: "hopcast".into(), name: "HopCast".into(), tagline: String::new(), repo: "theStyleWithin/hopcast".into(), accent: None, untested_on: vec![], archive: None }];
+        let apps = vec![AppEntry { id: "hopcast".into(), name: "HopCast".into(), tagline: String::new(), repo: "theStyleWithin/hopcast".into(), accent: None, untested_on: vec![], archive: None, release_tag: None }];
         assert!(link_allowed_with("https://github.com/theStyleWithin/hopcast/issues/3", &apps, "theStyleWithin/hopper-launcher"));
         assert!(link_allowed_with("https://github.com/thestylewithin/HOPCAST/discussions/1", &apps, "theStyleWithin/hopper-launcher"));
         assert!(link_allowed_with("https://github.com/theStyleWithin/hopper-launcher/issues/1", &apps, "theStyleWithin/hopper-launcher"));
