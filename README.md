@@ -179,8 +179,9 @@ page says which systems it supports, and the launcher only shows the builds that
 - **A tile that follows one release.** An app entry can name a single release (a tag) instead of "the latest".
   That is how "HopTunes (Party Watch beta)" sits beside the normal HopTunes tile: it installs the beta
   pre-release in its own folder, so both can be installed together, and it counts only the beta's downloads.
-- **Quick link for builders.** The free space at the top of the window links to the HopTunes AI dev toolkit,
-  a guide for making your own HopTunes apps. Nothing is downloaded; it just opens the page in your browser.
+- **Billboard quick links.** The free space at the top of the window holds quick links to pages with nothing to
+  download: the HopTunes AI dev toolkit (a guide for making your own HopTunes apps) and the REE Open Source
+  License. Each just opens its page in your browser.
 - **Two tabs.** The apps are split into **Hopper Games** and **Hopper Tools** (the tabs sit above the tiles).
   Each app in `apps.json` has a `"tab"` (`"games"` or `"tools"`; anything else counts as tools). The launcher
   remembers which tab you were on (per profile), a small number on the other tab shows updates waiting in it,

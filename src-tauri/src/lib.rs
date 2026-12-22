@@ -2887,6 +2887,14 @@ fn open_toolkit() -> Result<(), String> {
     open_with_system(TOOLKIT_URL)
 }
 
+/// The developer's own license. Like the toolkit, a page to read: nothing is downloaded from it.
+const LICENSE_URL: &str = "https://github.com/theStyleWithin/REE-Open-Source-License-REE-1.0-";
+
+#[tauri::command]
+fn open_license() -> Result<(), String> {
+    open_with_system(LICENSE_URL)
+}
+
 #[tauri::command]
 fn open_repo(id: String) -> Result<(), String> {
     let app = find_app(&id)?;
@@ -2918,6 +2926,7 @@ pub fn run() {
             adopt_app,
             open_issues,
             open_toolkit,
+            open_license,
             get_device,
             list_apps,
             check_releases,

@@ -916,6 +916,7 @@ async function loadWalls(read) {
 }
 
 $("toolkit").onclick = () => invoke("open_toolkit").catch((e) => say(String(e), true));
+$("license").onclick = () => invoke("open_license").catch((e) => say(String(e), true));
 
 // ---------- reordering ----------
 
