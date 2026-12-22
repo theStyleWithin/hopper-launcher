@@ -38,8 +38,49 @@ function renderDevice() {
   $("devspec").textContent = bits.join(" · ");
 }
 
+// ---------- tabs: Hopper Games and Hopper Tools ----------
+
+const appTab = (a) => (a.tab === "games" ? "games" : "tools");
+function currentTab() {
+  const saved = store.get("tab");
+  if (saved === "games" || saved === "tools") return saved;
+  return apps.some((a) => appTab(a) === "games") ? "games" : "tools"; // first time: games, once there are any
+}
+const visibleApps = () => apps.filter((a) => appTab(a) === currentTab());
+
+function renderTabs() {
+  const now = currentTab();
+  document.querySelectorAll("#tabs [data-tab]").forEach((b) => {
+    const t = b.dataset.tab;
+    const on = t === now;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+    // a small number on a tab you are not looking at, so an update waiting in it is never missed
+    const waiting = apps.filter((a) => appTab(a) === t && updatePrompt(a)).length;
+    const dot = b.querySelector(".tabdot");
+    dot.hidden = on || !waiting;
+    dot.textContent = waiting ? String(waiting) : "";
+    b.title = waiting && !on ? `${waiting} update${waiting > 1 ? "s" : ""} waiting in this tab` : "";
+  });
+  $("grid").setAttribute("role", "tabpanel");
+  $("grid").setAttribute("aria-labelledby", "tab-" + now);
+}
+
+function setTab(t) {
+  store.set("tab", t);
+  render();
+  document.getElementById("tab-" + t)?.focus();
+}
+$("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
+$("tabs").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  setTab(currentTab() === "games" ? "tools" : "games");
+});
+
 function renderSummary() {
-  if (!apps.length || Object.keys(releases).length < apps.length) {
+  const shown = visibleApps();
+  if (!shown.length || Object.keys(releases).length < apps.length) {
     $("devnote").textContent = "";
     return;
   }
@@ -47,8 +88,8 @@ function renderSummary() {
     $("devnote").textContent = "Offline · what you already have still works";
     return;
   }
-  const n = apps.filter((a) => (releases[a.id]?.builds || []).length || a.installed).length;
-  $("devnote").textContent = n + " of " + apps.length + " apps have a build for this device";
+  const n = shown.filter((a) => (releases[a.id]?.builds || []).length || a.installed).length;
+  $("devnote").textContent = n + " of " + shown.length + " apps here have a build for this device";
 }
 
 // ---------- tiles ----------
@@ -236,7 +277,16 @@ function tile(app) {
 
 function render() {
   if (dragging) return; // never rebuild the tiles under the user's pointer
-  $("grid").replaceChildren(...apps.map(tile));
+  const shown = visibleApps();
+  const kids = shown.map(tile);
+  if (!shown.length) {
+    const games = currentTab() === "games";
+    kids.push(el("div", { className: "tabempty" },
+      el("b", { textContent: games ? "The first Hopper game is on its way" : "No tools here yet" }),
+      el("span", { textContent: games ? "When it is ready it will show up in this tab." : "Apps that belong here will show up in this tab." })));
+  }
+  $("grid").replaceChildren(...kids);
+  renderTabs();
   renderSummary();
   syncStatsButton();
 }
@@ -882,9 +932,10 @@ async function saveOrder() {
 
 /** Moves one app a place earlier (-1) or later (+1), for keyboard users. */
 function moveApp(id, delta) {
-  const i = apps.findIndex((a) => a.id === id);
-  const j = i + delta;
-  if (i < 0 || j < 0 || j >= apps.length) return;
+  const vis = visibleApps();
+  const vi = vis.findIndex((a) => a.id === id), vj = vi + delta;
+  if (vi < 0 || vj < 0 || vj >= vis.length) return;
+  const i = apps.indexOf(vis[vi]), j = apps.indexOf(vis[vj]);
   [apps[i], apps[j]] = [apps[j], apps[i]];
   render();
   $("grid").querySelector(`[data-id="${id}"] .grip`)?.focus();
@@ -925,8 +976,11 @@ $("grid").addEventListener("pointerdown", (e) => {
     document.removeEventListener("pointercancel", end);
     tile.classList.remove("dragging");
     dragging = null;
-    const ids = [...grid.children].map((t) => t.dataset.id);
-    apps.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+    // Only the tiles on screen were moved: put them back into the places the visible apps already held.
+    const ids = [...grid.children].map((t) => t.dataset.id).filter(Boolean);
+    const slots = apps.map((a, i) => (ids.includes(a.id) ? i : -1)).filter((i) => i >= 0);
+    const ordered = ids.map((id) => apps.find((a) => a.id === id));
+    slots.forEach((slot, k) => { apps[slot] = ordered[k]; });
     saveOrder();
   };
   document.addEventListener("pointermove", move);

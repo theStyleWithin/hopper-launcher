@@ -7,7 +7,8 @@
       "tagline": "Mario Maker for terminal commands",
       "repo": "theStyleWithin/Alias-maker",
       "accent": "#2ee6a6",
-      "archive": "alias-maker"
+      "archive": "alias-maker",
+      "tab": "tools"
     },
     {
       "id": "anti-social",
@@ -15,7 +16,8 @@
       "tagline": "Social media where nobody sees your posts",
       "repo": "theStyleWithin/anti-social",
       "accent": "#ff3ea5",
-      "archive": "anti-social-"
+      "archive": "anti-social-",
+      "tab": "tools"
     },
     {
       "id": "hopcast",
@@ -23,7 +25,8 @@
       "tagline": "Bloat-free, easy livestreaming",
       "repo": "theStyleWithin/hopcast",
       "accent": "#7a5cff",
-      "archive": "hop-cast"
+      "archive": "hop-cast",
+      "tab": "tools"
     },
     {
       "id": "hop-tunes",
@@ -31,7 +34,8 @@
       "tagline": "Sleek, minimalist media player",
       "repo": "theStyleWithin/Hop-tunes",
       "accent": "#ff5ea8",
-      "archive": "hop-tunes"
+      "archive": "hop-tunes",
+      "tab": "tools"
     },
     {
       "id": "sudo-make-art",
@@ -43,7 +47,8 @@
         "windows",
         "android"
       ],
-      "archive": "sudo.-make.-art"
+      "archive": "sudo.-make.-art",
+      "tab": "tools"
     },
     {
       "id": "sudo-make-music",
@@ -55,7 +60,8 @@
         "windows",
         "android"
       ],
-      "archive": "sudo-make-music"
+      "archive": "sudo-make-music",
+      "tab": "tools"
     },
     {
       "id": "desktop-college-dorms",
@@ -67,7 +73,8 @@
         "windows",
         "android"
       ],
-      "archive": "desktop-college-dorms"
+      "archive": "desktop-college-dorms",
+      "tab": "tools"
     },
     {
       "id": "hop-tunes-party-watch-beta",
@@ -79,7 +86,8 @@
         "windows",
         "android"
       ],
-      "release_tag": "v180beta"
+      "release_tag": "v180beta",
+      "tab": "tools"
     }
   ]
 }

@@ -317,3 +317,14 @@ h1 .mark { height: 48px; width: auto; flex: none; }
 .toolkit b { font-size: 16px; line-height: 24px; color: var(--text); font-weight: 600; }
 .toolkit .tk-sub { font-size: 13px; line-height: 20px; color: var(--dim); font-weight: 400; }
 @media (max-width: 900px) { .toolkit { display: none; } }
+
+/* Tabs: Hopper Games and Hopper Tools */
+.tabs { display: flex; gap: 8px; margin: 0 0 16px; border-bottom: 1px solid var(--line); }
+.tabs button { height: 48px; padding: 0 24px; font-size: 16px; line-height: 24px; font-weight: 600; background: transparent; color: var(--dim); border: 1px solid transparent; border-bottom: 3px solid transparent; border-radius: 4px 4px 0 0; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--text); background: var(--panel); border-color: var(--line); border-bottom-color: var(--accent); }
+.tabs .tabdot { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-ink, #00141a); font-style: normal; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.tabs .tabdot[hidden] { display: none; }
+.tabempty { grid-column: 1 / -1; padding: 40px 24px; text-align: center; border: 1px dashed var(--line); border-radius: 4px; color: var(--dim); font-size: 16px; line-height: 24px; }
+.tabempty b { display: block; color: var(--text); font-size: 18px; line-height: 28px; margin-bottom: 4px; }
+@media (max-width: 560px) { .tabs button { flex: 1; padding: 0 8px; } }

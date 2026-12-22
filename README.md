@@ -180,6 +180,10 @@ page says which systems it supports, and the launcher only shows the builds that
   pre-release in its own folder, so both can be installed together, and it counts only the beta's downloads.
 - **Quick link for builders.** The free space at the top of the window links to the HopTunes AI dev toolkit,
   a guide for making your own HopTunes apps. Nothing is downloaded; it just opens the page in your browser.
+- **Two tabs.** The apps are split into **Hopper Games** and **Hopper Tools** (the tabs sit above the tiles).
+  Each app in `apps.json` has a `"tab"` (`"games"` or `"tools"`; anything else counts as tools). The launcher
+  remembers which tab you were on (per profile), a small number on the other tab shows updates waiting in it,
+  and dragging or arrow-key reordering works inside the tab you are looking at.
 - **Rollback.** Every installed app has a small ⟲ button on its tile. It lists every version that app has
   published for your system, and you can install any of them, so you can go back if an update misbehaves.
   Your settings and data are not touched, checksums are still checked, and the launcher stops asking you to

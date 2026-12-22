@@ -33,6 +33,9 @@ struct AppEntry {
     /// lives beside the main app, such as a beta published as a pre-release.
     #[serde(default)]
     release_tag: Option<String>,
+    /// Which tab shows this entry: "games" (Hopper Games) or "tools" (Hopper Tools, the default).
+    #[serde(default)]
+    tab: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -2982,7 +2985,7 @@ mod tests {
     static ENV: Mutex<()> = Mutex::new(());
 
     fn entry(id: &str, name: &str) -> AppEntry {
-        AppEntry { id: id.into(), name: name.into(), tagline: String::new(), repo: "me/x".into(), accent: None, untested_on: vec![], archive: None, release_tag: None }
+        AppEntry { id: id.into(), name: name.into(), tagline: String::new(), repo: "me/x".into(), accent: None, untested_on: vec![], archive: None, release_tag: None, tab: None }
     }
 
     fn script(path: &Path, body: &str, mode: u32) {
@@ -4355,6 +4358,7 @@ mod tests {
             untested_on: vec![],
             archive: None,
             release_tag: None,
+            tab: None,
         };
         let status = || {
             let l = list_apps_from(vec![app.clone()]);
