@@ -100,6 +100,18 @@
       ],
       "release_tag": "v180beta",
       "tab": "tools"
+    },
+    {
+      "id": "offline-persona",
+      "name": "Offline Persona",
+      "tagline": "A simple offline bio of your digital self",
+      "repo": "theStyleWithin/offline-persona",
+      "accent": "#4fd1c5",
+      "untested_on": [
+        "windows",
+        "android"
+      ],
+      "tab": "tools"
     }
   ]
 }

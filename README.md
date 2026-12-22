@@ -94,6 +94,7 @@ Please also scan the file with [VirusTotal](https://www.virustotal.com) first (s
 | HopTunes | A sleek, minimalist media player |
 | HopTunes (Party Watch beta) | An experiment beside the main HopTunes: share part of your library with guests and watch together in step. A separate tile that installs the `v180beta` pre-release; it is not part of the main program |
 | sudo make art | Offline, local-only design tool |
+| Offline Persona | A simple offline bio of your offline and online digital self |
 | sudo make music | Offline AI music generation |
 | Desktop College Dorms | Offline AI character creator and chat rooms (early release, v0.1.0) |
 
