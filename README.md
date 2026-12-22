@@ -87,6 +87,7 @@ Please also scan the file with [VirusTotal](https://www.virustotal.com) first (s
 
 | App | What it is |
 |---|---|
+| Offline Waifu Life (Hopper Games) | An offline gacha sim and card collector |
 | Alias Maker | Create your own custom terminal commands, with safety rails |
 | Anti-Social | Social media where nobody sees your posts |
 | HopCast | Bloat-free, easy livestreaming |

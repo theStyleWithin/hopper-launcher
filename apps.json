@@ -2,6 +2,18 @@
   "schema": 3,
   "apps": [
     {
+      "id": "offline-waifu-life",
+      "name": "Offline Waifu Life",
+      "tagline": "An offline gacha sim and card collector",
+      "repo": "theStyleWithin/Offline-waifu-lifu",
+      "accent": "#ff6fae",
+      "untested_on": [
+        "windows",
+        "android"
+      ],
+      "tab": "games"
+    },
+    {
       "id": "alias-maker",
       "name": "Alias Maker",
       "tagline": "Mario Maker for terminal commands",
