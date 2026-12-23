@@ -331,9 +331,9 @@ h1 .mark { height: 48px; width: auto; flex: none; }
 @media (max-width: 560px) { .tabs button { flex: 1; padding: 0 8px; } }
 
 /* Pages inside a tab, for when the line-up grows */
-.pager { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 24px 0 8px; flex-wrap: wrap; }
+.pager { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin: 0 0 16px; flex-wrap: wrap; }
 .pager[hidden] { display: none; }
-.pager button { min-width: 44px; height: 44px; padding: 0 14px; font-size: 16px; font-weight: 600; position: relative; }
+.pager button { min-width: 40px; height: 40px; padding: 0 14px; font-size: 16px; font-weight: 600; position: relative; }
 .pager button[aria-current="page"] { background: var(--accent); color: var(--accent-ink, #00141a); border-color: var(--accent); }
 .pager button:disabled { opacity: .4; cursor: default; }
 .pager .pdot { position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; border-radius: 50%; background: #ff3b4e; border: 2px solid var(--bg); }
