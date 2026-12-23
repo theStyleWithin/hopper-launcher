@@ -96,6 +96,7 @@ Please also scan the file with [VirusTotal](https://www.virustotal.com) first (s
 | sudo make art | Offline, local-only design tool |
 | sudo make music | Offline AI music generation |
 | Offline Persona | A simple offline bio of your offline and online digital self |
+| Sidequest Mail | A private, offline-first email client: your mail in an encrypted file on your own computer |
 | Screech | A fake, offline livestreaming app (a joke): stream to a procedurally generated audience of yes men |
 | Desktop College Dorms | Offline AI character creator and chat rooms (early release, v0.1.0) |
 

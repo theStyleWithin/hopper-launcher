@@ -135,6 +135,19 @@
       ],
       "tab": "tools",
       "page": 2
+    },
+    {
+      "id": "sidequest-mail",
+      "name": "Sidequest Mail",
+      "tagline": "A private, offline-first email client",
+      "repo": "theStyleWithin/sidequest-mail",
+      "accent": "#5aa9ff",
+      "untested_on": [
+        "windows",
+        "android"
+      ],
+      "tab": "tools",
+      "page": 2
     }
   ]
 }
