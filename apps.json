@@ -122,6 +122,19 @@
       ],
       "tab": "tools",
       "page": 2
+    },
+    {
+      "id": "screech",
+      "name": "Screech",
+      "tagline": "Go live. Be heard. By no one.",
+      "repo": "theStyleWithin/Screech",
+      "accent": "#ffc933",
+      "untested_on": [
+        "windows",
+        "android"
+      ],
+      "tab": "tools",
+      "page": 2
     }
   ]
 }
