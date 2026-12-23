@@ -269,5 +269,6 @@ The software is provided "as is", without warranty of any kind.
 
 ## License
 
-No license has been chosen yet. Until one is added, all rights are reserved by
-the author.
+Hopper Launcher is released under the [REE Open Source License, Version 2.0](LICENSE) (`LicenseRef-REE-2.0`).
+Read the full terms in the `LICENSE` file; the short version is in its preamble: build things, train on things.
+The apps the launcher installs have their own licenses, shown in their own repositories.

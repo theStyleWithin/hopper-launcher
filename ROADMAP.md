@@ -31,7 +31,7 @@ Work needed when this resumes:
 
 ## Other open items
 - HopCast repo has been renamed to `hopcast`; `apps.json` already points at it.
-- Choose a license (README currently says none chosen, all rights reserved).
+- ~~Choose a license~~ Done: the REE Open Source License, Version 2.0 (see `LICENSE`).
 - Optional: auto-discover apps from a repo topic like `gamehopper-app`.
 - Optional: GitHub Actions workflow so each app publishes an AppImage release.
 - Design decision: `apps.json` lists only repos. Builds are discovered from each repo's

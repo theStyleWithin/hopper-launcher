@@ -2,6 +2,7 @@
 name = "hopper-launcher"
 version = "0.5.9"
 description = "The GameHopper launchpad"
+license-file = "../LICENSE"
 edition = "2021"
 
 [lib]
