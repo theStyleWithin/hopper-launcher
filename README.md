@@ -95,6 +95,7 @@ Please also scan the file with [VirusTotal](https://www.virustotal.com) first (s
 | HopTunes (Party Watch beta) | An experiment beside the main HopTunes: share part of your library with guests and watch together in step. A separate tile that installs the `v180beta` pre-release; it is not part of the main program |
 | sudo make art | Offline, local-only design tool |
 | sudo make music | Offline AI music generation |
+| Offline Persona | A simple offline bio of your offline and online digital self |
 | Desktop College Dorms | Offline AI character creator and chat rooms (early release, v0.1.0) |
 
 All of them are free to use. The launcher itself collects no data and needs no account. Each app's own
