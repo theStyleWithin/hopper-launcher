@@ -1,6 +1,6 @@
 [package]
 name = "hopper-launcher"
-version = "0.5.8"
+version = "0.5.9"
 description = "The GameHopper launchpad"
 edition = "2021"
 
