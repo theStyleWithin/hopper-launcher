@@ -393,7 +393,7 @@ mod tests {
 
     #[test]
     fn only_the_developers_own_repositories_can_be_opened() {
-        let apps = vec![AppEntry { id: "hopcast".into(), name: "HopCast".into(), tagline: String::new(), repo: "theStyleWithin/hopcast".into(), accent: None, untested_on: vec![], archive: None, release_tag: None, tab: None }];
+        let apps = vec![AppEntry { id: "hopcast".into(), name: "HopCast".into(), tagline: String::new(), repo: "theStyleWithin/hopcast".into(), accent: None, untested_on: vec![], archive: None, release_tag: None, tab: None, page: None }];
         assert!(link_allowed_with("https://github.com/theStyleWithin/hopcast/issues/3", &apps, "theStyleWithin/hopper-launcher"));
         assert!(link_allowed_with("https://github.com/thestylewithin/HOPCAST/discussions/1", &apps, "theStyleWithin/hopper-launcher"));
         assert!(link_allowed_with("https://github.com/theStyleWithin/hopper-launcher/issues/1", &apps, "theStyleWithin/hopper-launcher"));

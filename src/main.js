@@ -46,7 +46,39 @@ function currentTab() {
   if (saved === "games" || saved === "tools") return saved;
   return apps.some((a) => appTab(a) === "games") ? "games" : "tools"; // first time: games, once there are any
 }
-const visibleApps = () => apps.filter((a) => appTab(a) === currentTab());
+const appPage = (a) => Math.max(1, Number.isInteger(a.page) ? a.page : 1);
+const tabApps = (t = currentTab()) => apps.filter((a) => appTab(a) === t);
+const pageCount = (t = currentTab()) => Math.max(1, ...tabApps(t).map(appPage));
+function currentPage() {
+  const n = parseInt(store.get("page_" + currentTab()) || "1", 10);
+  return Math.min(Math.max(1, n || 1), pageCount());
+}
+const visibleApps = () => tabApps().filter((a) => appPage(a) === currentPage());
+
+function renderPager() {
+  const box = $("pager");
+  const total = pageCount(), now = currentPage();
+  box.hidden = total <= 1;
+  if (total <= 1) { box.replaceChildren(); return; }
+  const mk = (label, page, extra = {}) => { const b = el("button", { type: "button", textContent: label, ...extra }); b.onclick = () => setPage(page); return b; };
+  const kids = [mk("‹ Previous", now - 1, { disabled: now <= 1 })];
+  for (let p = 1; p <= total; p++) {
+    const b = mk(String(p), p);
+    if (p === now) b.setAttribute("aria-current", "page");
+    b.setAttribute("aria-label", `Page ${p}`);
+    // a red dot on a page you are not looking at when an update is waiting on it
+    if (p !== now && tabApps().some((a) => appPage(a) === p && updatePrompt(a))) b.append(el("i", { className: "pdot" }));
+    kids.push(b);
+  }
+  kids.push(mk("Next ›", now + 1, { disabled: now >= total }), el("span", { className: "pinfo", textContent: `Page ${now} of ${total}` }));
+  box.replaceChildren(...kids);
+}
+
+function setPage(p) {
+  store.set("page_" + currentTab(), String(p));
+  render();
+  window.scrollTo({ top: 0 });
+}
 
 function renderTabs() {
   const now = currentTab();
@@ -287,6 +319,7 @@ function render() {
   }
   $("grid").replaceChildren(...kids);
   renderTabs();
+  renderPager();
   renderSummary();
   syncStatsButton();
 }

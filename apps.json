@@ -11,7 +11,8 @@
         "windows",
         "android"
       ],
-      "tab": "games"
+      "tab": "games",
+      "page": 1
     },
     {
       "id": "alias-maker",
@@ -20,7 +21,8 @@
       "repo": "theStyleWithin/Alias-maker",
       "accent": "#2ee6a6",
       "archive": "alias-maker",
-      "tab": "tools"
+      "tab": "tools",
+      "page": 1
     },
     {
       "id": "anti-social",
@@ -29,7 +31,8 @@
       "repo": "theStyleWithin/anti-social",
       "accent": "#ff3ea5",
       "archive": "anti-social-",
-      "tab": "tools"
+      "tab": "tools",
+      "page": 1
     },
     {
       "id": "hopcast",
@@ -38,7 +41,8 @@
       "repo": "theStyleWithin/hopcast",
       "accent": "#7a5cff",
       "archive": "hop-cast",
-      "tab": "tools"
+      "tab": "tools",
+      "page": 1
     },
     {
       "id": "hop-tunes",
@@ -47,7 +51,8 @@
       "repo": "theStyleWithin/Hop-tunes",
       "accent": "#ff5ea8",
       "archive": "hop-tunes",
-      "tab": "tools"
+      "tab": "tools",
+      "page": 1
     },
     {
       "id": "sudo-make-art",
@@ -60,7 +65,8 @@
         "android"
       ],
       "archive": "sudo.-make.-art",
-      "tab": "tools"
+      "tab": "tools",
+      "page": 1
     },
     {
       "id": "sudo-make-music",
@@ -73,7 +79,8 @@
         "android"
       ],
       "archive": "sudo-make-music",
-      "tab": "tools"
+      "tab": "tools",
+      "page": 1
     },
     {
       "id": "desktop-college-dorms",
@@ -86,7 +93,8 @@
         "android"
       ],
       "archive": "desktop-college-dorms",
-      "tab": "tools"
+      "tab": "tools",
+      "page": 1
     },
     {
       "id": "hop-tunes-party-watch-beta",
@@ -99,7 +107,8 @@
         "android"
       ],
       "release_tag": "v180beta",
-      "tab": "tools"
+      "tab": "tools",
+      "page": 1
     }
   ]
 }

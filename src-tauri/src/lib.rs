@@ -36,6 +36,9 @@ struct AppEntry {
     /// Which tab shows this entry: "games" (Hopper Games) or "tools" (Hopper Tools, the default).
     #[serde(default)]
     tab: Option<String>,
+    /// Which page of that tab shows this entry (1, 2, 3 ...; 1 when missing). Keeps a long line-up in tidy sets.
+    #[serde(default)]
+    page: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -2994,7 +2997,7 @@ mod tests {
     static ENV: Mutex<()> = Mutex::new(());
 
     fn entry(id: &str, name: &str) -> AppEntry {
-        AppEntry { id: id.into(), name: name.into(), tagline: String::new(), repo: "me/x".into(), accent: None, untested_on: vec![], archive: None, release_tag: None, tab: None }
+        AppEntry { id: id.into(), name: name.into(), tagline: String::new(), repo: "me/x".into(), accent: None, untested_on: vec![], archive: None, release_tag: None, tab: None, page: None }
     }
 
     fn script(path: &Path, body: &str, mode: u32) {
@@ -4368,6 +4371,7 @@ mod tests {
             archive: None,
             release_tag: None,
             tab: None,
+            page: None,
         };
         let status = || {
             let l = list_apps_from(vec![app.clone()]);

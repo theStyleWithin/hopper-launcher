@@ -186,6 +186,10 @@ page says which systems it supports, and the launcher only shows the builds that
   Each app in `apps.json` has a `"tab"` (`"games"` or `"tools"`; anything else counts as tools). The launcher
   remembers which tab you were on (per profile), a small number on the other tab shows updates waiting in it,
   and dragging or arrow-key reordering works inside the tab you are looking at.
+- **Pages.** When a tab's line-up grows, apps can be split into pages: each entry in `apps.json` can carry
+  `"page": 2` (1 when missing), and a small pager (Previous, 1, 2 ... Next) appears under the tiles whenever a tab
+  has more than one page. The launcher remembers which page you were on, per tab and per profile, and a red dot
+  on a page number means an update is waiting there.
 - **Rollback.** Every installed app has a small ⟲ button on its tile. It lists every version that app has
   published for your system, and you can install any of them, so you can go back if an update misbehaves.
   Your settings and data are not touched, checksums are still checked, and the launcher stops asking you to
