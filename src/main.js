@@ -1047,32 +1047,77 @@ async function quietCheck() {
 
 // ---------- background picture ----------
 
-let wallpaperUrl = null;
-let stillUrl = null; // first frame of an animated picture, shown whenever the animation should rest
-let bgMessage = ""; // shown inside Settings, where the user is looking
+let wallpaperUrl = null; // what is shown while the window is busy: the finished picture (or, for a GIF, the GIF itself)
+let stillUrl = null;     // a GIF's first frame, shown whenever the animation should rest
+let wallSource = null;   // the decoded picture, kept so a new blur is quick
+let wallBlur = 0;
+let blurTimer = null;
+let bgMessage = "";      // shown inside Settings, where the user is looking
 
 function setWallpaperLook(dim, blur) {
   root.style.setProperty("--bg-dim", String(dim / 100));
-  root.style.setProperty("--bg-blur", blur + "px");
+  if (blur !== wallBlur) {
+    wallBlur = blur;
+    clearTimeout(blurTimer);
+    blurTimer = setTimeout(rebuildWallpaper, 120); // while a slider is dragged, only the last value is worked out
+  }
 }
 
-/** A small still copy of a GIF's first frame (at most 1600 px wide), so resting costs almost nothing. */
-function firstFrame(url) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const k = Math.min(1, 1600 / img.naturalWidth);
-        const c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(img.naturalWidth * k));
-        c.height = Math.max(1, Math.round(img.naturalHeight * k));
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        c.toBlob((b) => resolve(b ? URL.createObjectURL(b) : null), "image/jpeg", 0.9);
-      } catch (e) { resolve(null); }
-    };
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
+/** The picture as the browser can draw it (an ImageBitmap, or an <img> where that is not available). */
+async function decodePicture(blob) {
+  try { if (window.createImageBitmap) return await createImageBitmap(blob); } catch (e) { /* fall through */ }
+  const url = URL.createObjectURL(blob);
+  try {
+    return await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = url; });
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/**
+ * The picture worked out once, at the size of the screen, with the blur already in it. Scrolling then only moves
+ * a small ready-made picture instead of re-scaling a huge one and re-blurring it on every frame.
+ * Returns an address for it, or null when the browser cannot do it (the plain picture is used then).
+ */
+async function paintWallpaper(blur) {
+  try {
+    const src = wallSource;
+    if (!src) return null;
+    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+    const scale = Math.min(1, Math.min(2560, Math.ceil(innerWidth * Math.min(devicePixelRatio || 1, 2))) / sw);
+    const w = Math.max(16, Math.round(sw * scale)), h = Math.max(16, Math.round(sh * scale));
+    const out = document.createElement("canvas");
+    out.width = w; out.height = h;
+    const ctx = out.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    if (blur > 0) {
+      // blur by going small and coming back: soft, and costs nothing while scrolling
+      const f = 1 + blur * 0.6;
+      const small = document.createElement("canvas");
+      small.width = Math.max(8, Math.round(w / f)); small.height = Math.max(8, Math.round(h / f));
+      const sctx = small.getContext("2d");
+      sctx.imageSmoothingQuality = "high";
+      sctx.drawImage(src, 0, 0, small.width, small.height);
+      ctx.drawImage(small, 0, 0, w, h);
+    } else {
+      ctx.drawImage(src, 0, 0, w, h);
+    }
+    const blob = await new Promise((r) => out.toBlob(r, "image/jpeg", 0.88));
+    return blob ? URL.createObjectURL(blob) : null;
+  } catch (e) { return null; }
+}
+
+/** Work the picture out again for the current blur (the slider moved). */
+async function rebuildWallpaper() {
+  if (!wallSource) return;
+  const url = await paintWallpaper(wallBlur);
+  if (!url) { $("wallpaper").style.filter = wallBlur > 0 ? `blur(${wallBlur}px)` : "none"; return; }
+  $("wallpaper").style.filter = "none";
+  const gif = settings?.bg_mime === "image/gif";
+  const old = gif ? stillUrl : wallpaperUrl;
+  if (gif) stillUrl = url; else wallpaperUrl = url;
+  if (old) URL.revokeObjectURL(old);
+  updateWallpaperMotion();
 }
 
 // An animated background only moves when the launcher is quiet: window in front, nobody touching the mouse or
@@ -1084,7 +1129,7 @@ let userBusy = false;
 let idleTimer = null;
 function animationAllowed() {
   return store.get("animate_bg") !== "off" && !userBusy && document.visibilityState === "visible" && document.hasFocus()
-    && !(settings && settings.bg_blur > 0) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    && !(wallBlur > 0) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 function updateWallpaperMotion() {
   const layer = $("wallpaper");
@@ -1109,18 +1154,29 @@ async function applyWallpaper() {
   if (!settings?.bg_has || device?.os === "android") {
     layer.classList.remove("on");
     layer.style.backgroundImage = "";
-    if (wallpaperUrl) { URL.revokeObjectURL(wallpaperUrl); wallpaperUrl = null; }
-    if (stillUrl) { URL.revokeObjectURL(stillUrl); stillUrl = null; }
+    for (const u of [wallpaperUrl, stillUrl]) if (u) URL.revokeObjectURL(u);
+    wallpaperUrl = stillUrl = null;
+    wallSource?.close?.();
+    wallSource = null;
     return;
   }
   try {
     const bytes = await invoke("read_background"); // raw bytes, so even a big picture stays quick
-    const url = URL.createObjectURL(new Blob([bytes], { type: settings.bg_mime || "image/png" }));
-    if (wallpaperUrl) URL.revokeObjectURL(wallpaperUrl);
-    wallpaperUrl = url;
-    if (stillUrl) { URL.revokeObjectURL(stillUrl); stillUrl = null; }
-    if (settings.bg_mime === "image/gif") stillUrl = await firstFrame(url);
-    setWallpaperLook(settings.bg_dim, settings.bg_blur);
+    const blob = new Blob([bytes], { type: settings.bg_mime || "image/png" });
+    for (const u of [wallpaperUrl, stillUrl]) if (u) URL.revokeObjectURL(u);
+    wallpaperUrl = stillUrl = null;
+    wallSource?.close?.();
+    wallSource = await decodePicture(blob).catch(() => null);
+    wallBlur = settings.bg_blur;
+    root.style.setProperty("--bg-dim", String(settings.bg_dim / 100));
+    const made = await paintWallpaper(wallBlur);
+    layer.style.filter = made || wallBlur === 0 ? "none" : `blur(${wallBlur}px)`;
+    if (settings.bg_mime === "image/gif") {
+      wallpaperUrl = URL.createObjectURL(blob); // the animation itself, only shown when the window is quiet
+      stillUrl = made;
+    } else {
+      wallpaperUrl = made || URL.createObjectURL(blob);
+    }
     updateWallpaperMotion();
     layer.classList.add("on");
   } catch (e) {

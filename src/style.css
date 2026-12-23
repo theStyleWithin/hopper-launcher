@@ -215,7 +215,7 @@ a.pill:hover, a.pill:focus-visible { color: var(--text); border-color: var(--acc
 
 /* A background picture of the user's own: behind everything, dimmed with the theme's own colour so the
    text on top stays readable on light and dark themes alike. */
-#wallpaper { display: none; position: fixed; inset: -40px; z-index: -1; background-size: cover; background-position: center; background-repeat: no-repeat; filter: blur(var(--bg-blur, 0px)); pointer-events: none; }
+#wallpaper { display: none; position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center; background-repeat: no-repeat; pointer-events: none; contain: strict; }
 #wallpaper.on { display: block; }
 #wallpaper::after { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: var(--bg-dim, .55); }
 .bgrow { display: flex; gap: 8px; margin: 12px 0 16px; flex-wrap: wrap; }
@@ -293,10 +293,11 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 
 /* A hint that the launcher itself has an update waiting */
 .updwrap { position: relative; display: inline-flex; }
-.updbadge { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #ff3b4e; color: #fff; font-style: normal; font-weight: 800; font-size: 14px; line-height: 22px; box-shadow: 0 0 0 2px var(--bg); animation: updping 1.6s ease-out infinite; pointer-events: none; }
+.updbadge { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #ff3b4e; color: #fff; font-style: normal; font-weight: 800; font-size: 14px; line-height: 22px; box-shadow: 0 0 0 2px var(--bg);  pointer-events: none; }
 .updbadge[hidden] { display: none; }
-@keyframes updping { 0% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 0 rgba(255, 59, 78, .7); } 70%, 100% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 10px rgba(255, 59, 78, 0); } }
-@media (prefers-reduced-motion: reduce) { .updbadge { animation: none; } }
+.updbadge::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid rgba(255, 59, 78, .75); animation: updring 1.6s ease-out infinite; }
+@keyframes updring { from { transform: scale(1); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .updbadge::after { animation: none; display: none; } }
 #upd-label.hint { color: #ff3b4e; font-weight: 700; letter-spacing: .5px; text-transform: none; font-size: 13px; }
 
 /* GitHub's rate limit: a countdown, then a "safe to try again" note */
@@ -339,3 +340,7 @@ h1 .mark { height: 48px; width: auto; flex: none; }
 .pager .pdot { position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; border-radius: 50%; background: #ff3b4e; border: 2px solid var(--bg); }
 .pager .pinfo { color: var(--dim); font-size: 14px; margin: 0 8px; }
 .archive[hidden] { display: none; }
+
+/* A little less work while scrolling */
+.wall { contain: layout paint; }
+.wlist, .archive .list, .rows { overscroll-behavior: contain; }
