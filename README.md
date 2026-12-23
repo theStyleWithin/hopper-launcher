@@ -189,6 +189,9 @@ page says which systems it supports, and the launcher only shows the builds that
   Each app in `apps.json` has a `"tab"` (`"games"` or `"tools"`; anything else counts as tools). The launcher
   remembers which tab you were on (per profile), a small number on the other tab shows updates waiting in it,
   and dragging or arrow-key reordering works inside the tab you are looking at.
+- **Pre-releases.** GitHub's "latest release" skips anything marked as a pre-release, so an app whose first
+  releases are pre-releases would look empty. An entry with `"prerelease": true` follows the newest release,
+  pre-releases included (drafts are skipped), and moves to newer ones by itself.
 - **Pages.** When a tab's line-up grows, apps can be split into pages: each entry in `apps.json` can carry
   `"page": 2` (1 when missing), and a small pager (Previous, 1, 2 ... Next) appears under the tiles whenever a tab
   has more than one page. The launcher remembers which page you were on, per tab and per profile, and a red dot

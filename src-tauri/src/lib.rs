@@ -39,6 +39,10 @@ struct AppEntry {
     /// Which page of that tab shows this entry (1, 2, 3 ...; 1 when missing). Keeps a long line-up in tidy sets.
     #[serde(default)]
     page: Option<u32>,
+    /// Follow the newest release even when it is marked as a pre-release (GitHub's "latest" skips those). For an
+    /// app whose releases are all still pre-releases.
+    #[serde(default)]
+    prerelease: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -344,7 +348,47 @@ fn latest_release_typed(repo: &str) -> Result<Release, SourceError> {
 
 /// The release an app follows: the latest one, or the one tag its entry names.
 fn app_release_typed(app: &AppEntry) -> Result<Release, SourceError> {
+    if app.release_tag.is_none() && app.prerelease == Some(true) {
+        return newest_release_typed(&app.repo);
+    }
     release_typed(&app.repo, app.release_tag.as_deref())
+}
+
+/// The newest published release, pre-releases included (the "latest" address of GitHub skips them).
+fn newest_release_typed(repo: &str) -> Result<Release, SourceError> {
+    let key = format!("{repo}#newest");
+    let url = format!("{}/repos/{repo}/releases?per_page=10", api_base());
+    let cached = cached_release(&key);
+    if rate_limited_until().is_some() {
+        return cached.map(|(_, r)| r).ok_or(SourceError::RateLimited);
+    }
+    let mut req = http().get(&url).set("User-Agent", "hopper-launcher").set("Accept", "application/vnd.github+json");
+    if let Some((etag, _)) = &cached {
+        req = req.set("If-None-Match", etag);
+    }
+    let resp = match req.call() {
+        Ok(r) => r,
+        Err(ureq::Error::Status(404, _)) => return Err(if repo_exists(repo)? { SourceError::NoRelease } else { SourceError::Gone }),
+        Err(ureq::Error::Status(451, _)) => return Err(SourceError::Gone),
+        Err(ureq::Error::Status(429, r)) => return Err(note_rate_limit(&r)),
+        Err(ureq::Error::Status(403, r)) => return Err(forbidden(&r)),
+        Err(ureq::Error::Status(code, _)) => return Err(SourceError::Unreachable(format!("GitHub error (HTTP {code})"))),
+        Err(other) => return Err(SourceError::Unreachable(other.to_string())),
+    };
+    if resp.status() == 304 {
+        return cached.map(|(_, r)| r).ok_or_else(|| SourceError::Other("GitHub said nothing changed, but there is nothing saved".into()));
+    }
+    let etag = resp.header("etag").map(str::to_string);
+    let list: Vec<serde_json::Value> = resp.into_json().map_err(|e| SourceError::Other(e.to_string()))?;
+    let newest = list
+        .into_iter()
+        .find(|r| r["draft"].as_bool() != Some(true))
+        .ok_or(SourceError::NoRelease)?;
+    let release: Release = serde_json::from_value(newest).map_err(|e| SourceError::Other(e.to_string()))?;
+    if let (Some(etag), Ok(mut cache)) = (etag, RELEASE_CACHE.lock()) {
+        cache.get_or_insert_with(HashMap::new).insert(key, (etag, release.clone()));
+    }
+    Ok(release)
 }
 
 fn release_typed(repo: &str, tag: Option<&str>) -> Result<Release, SourceError> {
@@ -2997,7 +3041,7 @@ mod tests {
     static ENV: Mutex<()> = Mutex::new(());
 
     fn entry(id: &str, name: &str) -> AppEntry {
-        AppEntry { id: id.into(), name: name.into(), tagline: String::new(), repo: "me/x".into(), accent: None, untested_on: vec![], archive: None, release_tag: None, tab: None, page: None }
+        AppEntry { id: id.into(), name: name.into(), tagline: String::new(), repo: "me/x".into(), accent: None, untested_on: vec![], archive: None, release_tag: None, tab: None, page: None, prerelease: None }
     }
 
     fn script(path: &Path, body: &str, mode: u32) {
@@ -3240,6 +3284,33 @@ mod tests {
 
         std::env::remove_var("HOPPER_API_BASE");
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn an_app_whose_releases_are_all_pre_releases_can_follow_the_newest_one() {
+        let _g = ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let (port, routes) = serve();
+        std::env::set_var("HOPPER_API_BASE", format!("http://127.0.0.1:{port}"));
+        let rel = |tag: &str, pre: bool, draft: bool| serde_json::json!({"tag_name": tag, "prerelease": pre, "draft": draft, "assets": [{"name": "App-x86_64.AppImage", "size": 4, "browser_download_url": format!("http://127.0.0.1:{port}/dl/x")}]});
+        {
+            let mut r = routes.lock().unwrap();
+            // GitHub's "latest" address finds nothing, because the only release is a pre-release
+            r.insert("/repos/me/app/releases/latest".into(), b"__STATUS__:404".to_vec());
+            r.insert("/repos/me/app".into(), b"{}".to_vec());
+            r.insert("/repos/me/app/releases?per_page=10".into(), serde_json::to_vec(&serde_json::json!([rel("v0.2.0-draft", true, true), rel("v0.1.0", true, false)])).unwrap());
+        }
+        let plain = AppEntry { repo: "me/app".into(), ..entry("app", "App") };
+        let pre = AppEntry { prerelease: Some(true), ..plain.clone() };
+        assert!(matches!(app_release_typed(&plain), Err(SourceError::NoRelease)), "without the setting a pre-release is not found");
+        assert_eq!(app_release_typed(&pre).unwrap().tag_name, "v0.1.0", "drafts are skipped, the pre-release is followed");
+        // A newer release appears: it is followed with no change to the app list.
+        routes.lock().unwrap().insert("/repos/me/app/releases?per_page=10".into(), serde_json::to_vec(&serde_json::json!([rel("v0.1.1", false, false), rel("v0.1.0", true, false)])).unwrap());
+        assert_eq!(app_release_typed(&pre).unwrap().tag_name, "v0.1.1");
+        // A pinned tag always wins over the setting.
+        let pinned = AppEntry { release_tag: Some("v0.1.0".into()), ..pre.clone() };
+        routes.lock().unwrap().insert("/repos/me/app/releases/tags/v0.1.0".into(), serde_json::to_vec(&rel("v0.1.0", true, false)).unwrap());
+        assert_eq!(app_release_typed(&pinned).unwrap().tag_name, "v0.1.0");
+        std::env::remove_var("HOPPER_API_BASE");
     }
 
     #[test]
@@ -4372,6 +4443,7 @@ mod tests {
             release_tag: None,
             tab: None,
             page: None,
+            prerelease: None,
         };
         let status = || {
             let l = list_apps_from(vec![app.clone()]);
