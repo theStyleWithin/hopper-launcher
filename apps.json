@@ -139,7 +139,7 @@
     {
       "id": "sidequest-mail",
       "name": "Sidequest Mail",
-      "tagline": "A private, offline-first email client",
+      "tagline": "Email for gamers",
       "repo": "theStyleWithin/sidequest-mail",
       "accent": "#5aa9ff",
       "untested_on": [
