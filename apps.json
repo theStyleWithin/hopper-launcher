@@ -151,6 +151,20 @@
       "tab": "tools",
       "page": 2,
       "prerelease": true
+    },
+    {
+      "id": "malditorium",
+      "name": "Malditorium",
+      "tagline": "Steam ban insurance",
+      "repo": "theStyleWithin/Malditorium",
+      "accent": "#c0392b",
+      "untested_on": [
+        "windows",
+        "android"
+      ],
+      "tab": "tools",
+      "page": 2,
+      "prerelease": true
     }
   ]
 }

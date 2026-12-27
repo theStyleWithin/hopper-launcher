@@ -95,6 +95,7 @@ Please also scan the file with [VirusTotal](https://www.virustotal.com) first (s
 | HopTunes (Party Watch beta) | An experiment beside the main HopTunes: share part of your library with guests and watch together in step. A separate tile that installs the `v180beta` pre-release; it is not part of the main program |
 | sudo make art | Offline, local-only design tool |
 | sudo make music | Offline AI music generation |
+| Malditorium | Steam ban insurance: opens PC games you already own without the Steam or GOG app running in the background |
 | Offline Persona | A simple offline bio of your offline and online digital self |
 | Sidequest Mail | Offline email for gamers: a private, offline-first email client that keeps your mail in an encrypted file on your own computer |
 | Screech | A fake, offline livestreaming app (a joke): stream to a procedurally generated audience of yes men |
